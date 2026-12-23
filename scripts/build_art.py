@@ -13,7 +13,6 @@ from theme import (AMBER, ASSETS, DIM, INK, LINE, MINT, NIGHT, PANEL, PINK, VIOL
                    document, sprite, text)
 
 SEED = 412
-LOOP = 18  # seconds in one banner loop
 
 # --- Original pixel characters -------------------------------------------------
 
@@ -35,11 +34,7 @@ HERO_TOP = [
     "...rrRrrrrrR....",
     "...jjjjjjjjj....",
 ]
-HERO_RUN_ARMS = [
-    ["..jjjjmjjjjjj...", ".JJjjjmjjj.jjs..", ".ss.jjmjjj..ss..", "....JjmjjJ......", "....JJJJJJ......"],
-    ["...jjjmjjjjj....", "...jJjmjjjj.....", "...jJJmjsjj.....", "....JJmssjJ.....", "....JJJJJJ......"],
-]
-HERO_CAST_ARMS = ["..jjjjmjjjjjjjcc", "..jjjjmjjjjjjscc", "..jJjjmjjj......", "..ssJjmjjJ......", "....JJJJJJ......"]
+HERO_HOLD_ARMS = ["..jjjjmjjjjj....", "..jjjjmjjjjjjss.", "..jJjjmjjjJJJss.", "..ssJjmjjJ......", "....JJJJJJ......"]
 HERO_LEGS = [
     ["....PPpppp......", "...PPP..ppp.....", "..PPP....ppp....", ".ww.......pp....", ".w........www..."],
     ["....Ppppp.......", "....PPppp.......", "...PPP.pp.......", "...ww..pp.......", ".......www......"],
@@ -54,29 +49,23 @@ DRONE_COLOURS = {"c": VIOLET, "W": INK, "k": "#1A1440", "r": PINK, "l": "#FFB3CD
 DRONE = ["ddddd...ddddd", "..c.......c..", "..ccccccccc..", ".cWWWWWWWWWc.", "cWWkkkkkkkWWc",
          "cWkkkrrrkkkWc", "cWkkkrlrkkkWc", "cWWkkkkkkkWWc", ".cWWWWWWWWWc.", "..ccccccccc..", "...d.....d..."]
 
-BOSS_HALF = [
-    "..X.............", "..XX............", "...XX...........", "...XXX......XX..",
-    "....XXX....XXXXX", "....XXXXXXXXXXXX", ".....XXXXXXXXXXX", ".....XXxxxxXXXXX",
-    "....XXxxxxxxxXXX", "....XXEEExxxxxXX", "....XXEEEEExxxxx", "....XXxEWWEExxxx",
-    "X...XXxxEEEExxxx", "XX..XXxxxxxxxxxx", "XXX.XXxTxTxTxTxT", ".XX.XXxtTtTtTtTt",
-    ".XXXXXxttttttttt", ".XXXXXxTtTtTtTtT", "..XXXXXxxxxxxxxx", "...XXXXXXXXXXXXX",
-    "X.XXXXXXXooooXXX", "XXXX.XXXoOOOOooo", "XXX..XXXoOOOOOOO", "X.X..XXXXoOOOOOO",
-    ".....XXXXXooooOO", "......XXXXXXXooo", "......XXXX.XXXXX", ".......XXX..XXXX",
-    ".......XX....XX.", "........X.....X.",
-]
+RAIN = "#8CCBFF"
+DROP = ["..a..", "..a..", ".aAa.", "aAaaa", "aAaaa", ".aaa."]
 
 
-def boss(primary: str, face: str, glow: str, core: str) -> str:
-    """Mirror the half-drawn boss and light its upper edges."""
-    rows = [row + row[::-1] for row in BOSS_HALF]
-    lit = []
-    for y, row in enumerate(rows):
-        lit.append("".join(
-            "L" if char == "X" and (y == 0 or rows[y - 1][x] == ".") else char
-            for x, char in enumerate(row)))
-    colours = {"X": primary, "L": glow, "x": face, "E": AMBER, "W": "#FFFFFF", "T": INK,
-               "t": "#0A0618", "o": glow, "O": core}
-    return sprite(lit, colours, 7)
+def light_umbrella() -> str:
+    """An umbrella made of light: a clear dome with glowing ribs, held on a thin pole."""
+    glass, ribs = [], []
+    for y in range(9):
+        half = 14.5 * math.sqrt(1 - ((8 - y) / 9) ** 2)
+        row = [abs(x - 14) <= half for x in range(29)]
+        glass.append("".join("i" if inside else "." for inside in row))
+        ribs.append("".join(
+            "o" if inside and (x == 0 or x == 28 or not row[x - 1] or not row[x + 1] or y in (0, 8)
+                               or abs(abs(x - 14) - half * 0.42) < 0.5) else "."
+            for x, inside in enumerate(row)))
+    pole = "".join(f'<path fill="{INK}" d="M{14 * 6} {y * 6}h6v6h-6z"/>' for y in range(9, 24))
+    return (f'{pole}<g opacity=".28">{sprite(glass, {"i": MINT}, 6)}</g>{sprite(ribs, {"o": MINT}, 6)}')
 
 
 # --- Scenery ---------------------------------------------------------------------
@@ -99,18 +88,6 @@ def skyline(rng: random.Random, base: int, low: int, high: int, fill: str,
     return f'<path fill="{fill}" d="{"".join(shapes)}"/><path fill="{windows}" d="{"".join(lights)}"/>'
 
 
-def lidar_moon(cx: int, cy: int) -> str:
-    """A moon made of LiDAR rings: dotted circles that turn at different speeds."""
-    rings = [f'<circle cx="{cx}" cy="{cy}" r="58" fill="{VIOLET}" opacity=".28"/>',
-             f'<circle cx="{cx}" cy="{cy}" r="40" fill="{INK}" opacity=".9"/>']
-    for i, radius in enumerate((74, 96, 122, 152, 186)):
-        dash = "3 9" if i % 2 else "10 8 3 8"
-        rings.append(f'<circle class="ring" style="animation-duration:{40 + i * 14}s;transform-origin:{cx}px {cy}px" '
-                     f'cx="{cx}" cy="{cy}" r="{radius}" fill="none" stroke="{MINT if i % 2 else VIOLET}" '
-                     f'stroke-width="3" stroke-dasharray="{dash}" opacity="{0.75 - i * 0.12:.2f}"/>')
-    return "".join(rings)
-
-
 def wire_box(x: float, y: float, w: float, h: float, dx: float, dy: float, colour: str,
              width: float = 3, extra: str = "") -> str:
     """A 3D bounding box in the style of a perception overlay."""
@@ -121,132 +98,194 @@ def wire_box(x: float, y: float, w: float, h: float, dx: float, dy: float, colou
 
 # --- Banner ----------------------------------------------------------------------
 
+LOOP = 16.0  # seconds in one banner loop
+GROUND = 470
+CLOUDS = 158  # rain starts below this line, so it never crosses the title
+SPOTS = (330, 640, 950)  # where the coder can stand
+ROUTE = (0, 1, 2, 1, 0)  # order of the spots
+LANDINGS = (2.9, 6.9, 10.9, 14.9)  # when each burst of heavy rain reaches the ground
+RUN_BEFORE, REST_BEFORE = 1.25, 0.35  # start and stop running this long before the burst lands
+FALL = 0.65  # seconds a single drop takes to fall
+UMBRELLA_TOP = GROUND - 32 * 6
+
 LINES = ["I make AI run on small hardware, out in the real world.",
-         "Main quest: 3D vision that survives a city it has never seen.",
-         "Side quest: a voice assistant that slows down when you are confused."]
+         "My drone tracks the rain, so I move before it lands.",
+         "Main quest: 3D vision that survives a city it has never seen."]
+
+
+def coder_x(t: float) -> float:
+    """Where the coder stands at time t. The CSS below follows the same path."""
+    t %= LOOP
+    x = float(SPOTS[ROUTE[0]])
+    for i, landing in enumerate(LANDINGS):
+        start, stop = landing - RUN_BEFORE, landing - REST_BEFORE
+        a, b = SPOTS[ROUTE[i]], SPOTS[ROUTE[i + 1]]
+        if t >= start:
+            x = a + (b - a) * min((t - start) / (stop - start), 1)
+    return x
+
+
+def umbrella_x(t: float) -> float:
+    """Centre of the umbrella, which is held in front of the coder."""
+    facing_left = LANDINGS[2] - RUN_BEFORE <= t % LOOP < LOOP - 0.3
+    return coder_x(t) + (-39 if facing_left else 39)
+
+
+def pct(t: float) -> str:
+    return f"{t / LOOP * 100:.2f}%"
+
+
+def loop_delay(start: float) -> str:
+    """Delay that makes a looping animation begin its cycle at `start`."""
+    return f"animation-delay:{start - LOOP:.2f}s"
+
+
+def plan_drops(rng: random.Random, wanted: int) -> list[tuple[float, float, float]]:
+    """Pick drops as (x, y, landing time). None may touch the coder."""
+    drops: list[tuple[float, float, float]] = []
+    while len(drops) < wanted:
+        x, t = rng.uniform(20, 1180), rng.uniform(0, LOOP)
+        offset = x - umbrella_x(t)
+        if abs(offset) < 84:  # caught by the umbrella
+            y = UMBRELLA_TOP + 54 * (1 - math.sqrt(1 - (offset / 88) ** 2))
+        else:
+            y = float(GROUND)
+            near = [t - FALL * back / 20 for back in range(12)] + [t + 0.1]
+            if any(abs(x - umbrella_x(moment)) < 112 for moment in near):
+                continue
+        if any(abs(x - other[0]) < 44 and abs(t - other[2]) < 0.5 for other in drops):
+            continue
+        drops.append((x, y, t))
+    return drops
 
 
 def banner() -> str:
     rng = random.Random(SEED)
-    ground = 404
     unit = 6
-    hero_x, hero_y = 214, ground - 22 * unit
-    boss_x, boss_y = 820, ground - 30 * 7
+    far = skyline(rng, GROUND, 90, 220, "#1B1545", "#4D3FA6", 0.35)
+    near = skyline(rng, GROUND, 40, 140, "#120D30", AMBER, 0.16)
 
-    far = skyline(rng, ground, 70, 190, "#1B1545", "#4D3FA6", 0.35)
-    near = skyline(rng, ground, 40, 130, "#120D30", AMBER, 0.16)
-    road = (f'<path class="road" d="M0 {ground + 25}H4800" stroke="{LINE}" stroke-width="6" stroke-dasharray="70 80"/>')
-    spots = [(rng.randrange(1200), rng.randrange(240)) for _ in range(130)]
-    stars = "".join(f'<path fill="{INK}" opacity="{rng.choice((.3, .5, .8))}" d="M{x} {y}h3v3h-3z"/>'
-                    for x, y in spots if not (x < 720 and y < 196) and not (x > 760 and y < 122))  # keep text clear
+    def cloud_bank(low: int, high: int, fill: str) -> str:
+        return f'<path fill="{fill}" d="' + "".join(
+            f"M{x} 0h40v{rng.randrange(low, high, 6)}h-40z" for x in range(-80, 1280, 40)) + '"/>'
 
-    def layer(cls: str, tile: str) -> str:
-        copies = "".join(f'<use href="#{cls}" x="{x}"/>' for x in (1200, 2400))
-        return f'<g class="{cls}"><g id="{cls}">{tile}</g>{copies}</g>'
+    clouds = (f'<g class="drift"><g transform="translate(0 {CLOUDS})">{cloud_bank(30, 60, "#2A2069")}'
+              f'<g transform="translate(0 30) scale(1 -1)">{cloud_bank(12, 42, "#2A2069")}</g>'
+              f'<g transform="translate(20 4)">{cloud_bank(12, 36, "#3B2E8C")}</g></g></g>')
 
-    run_frames = "".join(
-        f'<g class="run f{i}"><g transform="translate(0 {(-unit if i % 2 else 0)})">'
-        + sprite(HERO_TOP + HERO_RUN_ARMS[i % 2], HERO, unit) + "</g>"
-        + f'<g transform="translate(0 {17 * unit})">' + sprite(legs, HERO, unit) + "</g></g>"
-        for i, legs in enumerate(HERO_LEGS))
-    scarf = "".join(f'<g class="flap s{i}" transform="translate({-5 * unit} {9 * unit})">'
-                    + sprite(rows, HERO, unit) + "</g>" for i, rows in enumerate(SCARF))
-    hero = (f'<g transform="translate({hero_x} {hero_y})"><g class="scarf">{scarf}</g>'
-            f'<g class="running">{run_frames}</g>'
-            f'<g class="casting">{sprite(HERO_TOP + HERO_CAST_ARMS + HERO_STAND, HERO, unit)}</g></g>')
+    def streaks(count: int, length: int, name: str) -> str:
+        d = "".join(f"M{rng.randrange(1200)} {rng.randrange(GROUND)}v{length}" for _ in range(count))
+        path = f'<path id="{name}" d="{d}" stroke="{RAIN}" stroke-width="3"/>'
+        return f'<g class="{name}">{path}<use href="#{name}" y="-{GROUND}"/></g>'
 
-    drone_x, drone_y = 372, 216
-    lens_x, lens_y = drone_x + 34, drone_y + 32
-    scan = (f'<path class="scan" fill="url(#beam)" d="M{lens_x} {lens_y}L{boss_x + 10} {boss_y + 4}V{ground - 4}z"/>')
-    drone = f'<g class="bob"><g transform="translate({drone_x} {drone_y})">{sprite(DRONE, DRONE_COLOURS, 5)}</g></g>'
+    # Single drops. The drone draws a box around each one.
+    drop = sprite(DROP, {"a": RAIN, "A": "#FFFFFF"}, 4)
+    splash_shape = "M-22 -10h6v6h-6zM16 -10h6v6h-6zM-12 -20h6v6h-6zM8 -20h6v6h-6zM-4 -6h8v4h-8z"
+    drops, splashes = "", ""
+    box = f'<rect x="-6" y="-6" width="32" height="36" fill="none" stroke="{MINT}" stroke-width="3"/>'
+    for x, y, t in plan_drops(rng, 92):
+        drops += (f'<g transform="translate({x - 10:.0f} {y - 24:.0f})"><g class="drop" style="{loop_delay(t - FALL)}">'
+                  f"{drop}{box}</g></g>")
+        splashes += (f'<g transform="translate({x:.0f} {y:.0f})"><path class="splash" style="{loop_delay(t)}" '
+                     f'fill="{RAIN}" d="{splash_shape}"/></g>')
 
-    points = "".join(
-        f'<path fill="{MINT}" d="M{boss_x + rng.randrange(0, 216)} {boss_y + rng.randrange(8, 206)}h4v4h-4z"/>'
-        for _ in range(90))
-    lock = (f'<g class="lock">{points}{wire_box(boss_x - 14, boss_y - 2, 226, 208, 34, 26, MINT, 4)}'
-            f'<rect x="{boss_x - 14}" y="{ground + 4}" width="104" height="28" fill="{MINT}"/>'
-            + text(boss_x - 4, ground + 25, "LOCKED", 21, NIGHT, True) + "</g>")
+    # Bursts of heavy rain, with the predicted landing zone and the safe spot.
+    bursts, zones, marks, crashes = "", "", "", ""
+    for i, landing in enumerate(LANDINGS):
+        x, safe = SPOTS[ROUTE[i]], SPOTS[ROUTE[i + 1]]
+        cells = [(col * 34 - 85 + rng.randrange(-4, 5), row * 38 + rng.randrange(-5, 6)) for col in range(5) for row in range(4)]
+        heavy = "".join(f'<g transform="translate({cx} {cy})">{drop}</g>' for cx, cy in cells)
+        bursts += (f'<g transform="translate({x} {GROUND - 150})"><g class="burst" style="{loop_delay(landing - 1.5)}">{heavy}'
+                   f'{wire_box(-102, -12, 196, 166, 26, 18, PINK, 4)}'
+                   f'<rect x="-102" y="-44" width="92" height="28" fill="{PINK}"/>{text(-94, -23, "HEAVY", 22, NIGHT, True)}</g></g>')
+        zones += (f'<g class="zone" style="{loop_delay(landing - 1.9)}">'
+                  f'<rect x="{x - 104}" y="{CLOUDS}" width="208" height="{GROUND - CLOUDS}" fill="url(#danger)"/>'
+                  f'<path d="M{x - 104} {CLOUDS}V{GROUND}M{x + 104} {CLOUDS}V{GROUND}" stroke="{PINK}" stroke-width="3" stroke-dasharray="12 12"/></g>')
+        marks += (f'<rect class="zone" style="{loop_delay(landing - 1.9)}" x="{x - 104}" y="{GROUND + 8}" width="208" height="16" fill="{PINK}"/>'
+                  f'<g class="safe" style="{loop_delay(landing - 1.5)}"><rect x="{safe - 80}" y="{GROUND + 8}" width="160" height="16" '
+                  f'fill="none" stroke="{MINT}" stroke-width="4"/></g>')
+        jets = "".join(f"M{x + dx} {GROUND}v-{h}h10v{h}z" for dx, h in
+                       ((-100, 26), (-78, 48), (-56, 34), (-32, 66), (-8, 52), (16, 72), (40, 38), (62, 54), (84, 24)))
+        crashes += (f'<path class="crash" style="{loop_delay(landing - .05)};transform-origin:0 {GROUND}px" fill="{RAIN}" d="{jets}"/>')
 
-    blast_y = hero_y + 13 * unit
-    blast_x = hero_x + 16 * unit
-    reach = boss_x + 60 - blast_x
-    beam = (f'<g class="beam"><rect x="{blast_x}" y="{blast_y - 18}" width="{reach}" height="36" fill="{PINK}" opacity=".45"/>'
-            f'<rect x="{blast_x}" y="{blast_y - 11}" width="{reach}" height="22" fill="{PINK}"/>'
-            f'<rect x="{blast_x}" y="{blast_y - 5}" width="{reach}" height="10" fill="#FFFFFF"/></g>')
-    charge = (f'<g class="charge" style="transform-origin:{blast_x}px {blast_y}px">'
-              f'<circle cx="{blast_x}" cy="{blast_y}" r="34" fill="{PINK}" opacity=".35"/>'
-              f'<circle cx="{blast_x}" cy="{blast_y}" r="20" fill="{PINK}"/>'
-              f'<circle cx="{blast_x}" cy="{blast_y}" r="10" fill="#FFFFFF"/></g>')
+    # The coder, the umbrella and the drone.
+    def pose(cls: str, legs: list[str], lift: int = 0) -> str:
+        return (f'<g class="{cls}"><g transform="translate(0 {-lift})">{sprite(HERO_TOP + HERO_HOLD_ARMS, HERO, unit)}</g>'
+                f'<g transform="translate(0 {17 * unit})">{sprite(legs, HERO, unit)}</g></g>')
 
-    monster = (f'<g class="enter"><g class="hit"><g transform="translate({boss_x} {boss_y})">'
-               f'<g class="shiftA">{boss("#6B1546", "#8E1C5C", PINK, "#FFB3CD")}</g>'
-               f'<g class="shiftB">{boss("#0F5A5E", "#147A78", MINT, "#C9FFF2")}</g></g></g></g>')
+    scarf = "".join(f'<g class="flap s{i}" transform="translate({-5 * unit} {9 * unit})">{sprite(rows, HERO, unit)}</g>'
+                    for i, rows in enumerate(SCARF))
+    coder = (f'<g transform="translate(0 {GROUND - 22 * unit})"><g class="move"><g class="face"><g transform="translate(-48 0)">'
+             f'{scarf}<g class="tilt"><g transform="translate(0 {-10 * unit})">{light_umbrella()}</g></g>'
+             f'<g class="running">{"".join(pose(f"run f{i}", legs, unit if i % 2 else 0) for i, legs in enumerate(HERO_LEGS))}</g>'
+             f'{pose("standing", HERO_STAND)}</g></g></g></g>')
+    drone = (f'<g class="move late"><g class="bob"><g transform="translate(152 {GROUND - 226})">'
+             f'<path class="scan" fill="url(#beam)" d="M32 20L-24 -76H88z"/>{sprite(DRONE, DRONE_COLOURS, 5)}</g></g></g>')
 
-    bar_x, bar_w = 780, 372
-    hud = (f'<g class="hud">{text(bar_x, 62, "BOSS", 22, PINK, True)}{text(bar_x + 66, 62, "DOMAIN SHIFT", 22, INK, True)}'
-           f'<rect x="{bar_x}" y="74" width="{bar_w}" height="24" fill="{PANEL}" stroke="{INK}" stroke-width="3"/>'
-           f'<rect class="hp" style="transform-origin:{bar_x + 5}px 0" x="{bar_x + 5}" y="79" width="{bar_w - 10}" height="14" fill="{PINK}"/></g>'
-           f'<g class="clear">{text(966, 74, "STAGE CLEAR", 42, AMBER, True, "middle")}'
-           f'{text(966, 106, "Next stage: data it has never seen", 21, INK, False, "middle")}</g>')
+    hud = (f'<g class="hudA">{text(1152, 62, "RAIN TRACKER", 34, MINT, True, "end")}{text(1152, 92, "one box per drop", 23, INK, False, "end")}</g>'
+           f'<g class="hudB">{text(1152, 62, "HEAVY RAIN", 34, PINK, True, "end")}{text(1152, 92, "moving to a dry spot", 23, INK, False, "end")}</g>')
+    title = (text(46, 96, "THUC BAO TRAN", 82, INK, True, extra='letter-spacing="1"')
+             + text(50, 138, "Computer Engineering at San José State", 27, "#C9C2EE")
+             + text(594, 138, "Edge AI and 3D perception", 27, MINT))
 
-    dialog = (f'<rect y="{ground + 40}" width="1200" height="116" fill="{NIGHT}"/>'
-              f'<rect x="40" y="{ground + 56}" width="1120" height="76" rx="6" fill="{PANEL}" stroke="{VIOLET}" stroke-width="3"/>'
-              f'<rect x="64" y="{ground + 42}" width="74" height="30" fill="{AMBER}"/>'
-              + text(101, ground + 65, "BAO", 23, NIGHT, True, "middle"))
+    dialog = (f'<rect y="{GROUND + 44}" width="1200" height="112" fill="{NIGHT}"/>'
+              f'<rect x="40" y="{GROUND + 60}" width="1120" height="76" rx="6" fill="{PANEL}" stroke="{VIOLET}" stroke-width="3"/>'
+              f'<rect x="64" y="{GROUND + 46}" width="74" height="30" fill="{AMBER}"/>'
+              + text(101, GROUND + 69, "BAO", 23, NIGHT, True, "middle"))
     clips = ""
     for i, line in enumerate(LINES):
-        clips += f'<clipPath id="t{i}"><rect class="type y{i}" x="60" y="{ground + 72}" width="1090" height="56"/></clipPath>'
-        dialog += f'<g class="line l{i}" clip-path="url(#t{i})">{text(72, ground + 108, line, 31)}</g>'
+        begin = loop_delay(i * LOOP / 3 - 1.4)
+        clips += (f'<clipPath id="t{i}"><rect class="type" style="{begin}" x="60" y="{GROUND + 78}" width="1090" height="54"/></clipPath>')
+        dialog += f'<g class="line{" first" if i == 0 else ""}" style="{begin}" clip-path="url(#t{i})">{text(72, GROUND + 112, line, 31)}</g>'
 
-    title = (text(46, 104, "THUC BAO TRAN", 82, INK, True, extra='letter-spacing="1"')
-             + text(50, 146, "Computer Engineering at San José State", 27, DIM)
-             + text(50, 180, "Edge AI and 3D perception", 27, MINT))
-
-    t = f"{LOOP}s"
-    delay = "-3.4s"  # open just before the boss arrives
+    # Keyframes for the route, worked out from the same numbers as coder_x().
+    path, runs, stands, tilt = [f"0%{{transform:translateX({SPOTS[ROUTE[0]]}px)}}"], ["0%{opacity:0}"], ["0%{opacity:1}"], ["0%{transform:none}"]
+    for i, landing in enumerate(LANDINGS):
+        start, stop = landing - RUN_BEFORE, landing - REST_BEFORE
+        path += [f"{pct(start)}{{transform:translateX({SPOTS[ROUTE[i]]}px)}}", f"{pct(stop)}{{transform:translateX({SPOTS[ROUTE[i + 1]]}px)}}"]
+        runs += [f"{pct(start)}{{opacity:1}}", f"{pct(stop)}{{opacity:0}}"]
+        stands += [f"{pct(start)}{{opacity:0}}", f"{pct(stop)}{{opacity:1}}"]
+        tilt += [f"{pct(start)}{{transform:none}}", f"{pct(start + .15)},{pct(stop - .1)}{{transform:rotate(9deg)}}", f"{pct(stop + .1)}{{transform:none}}"]
+    path.append(f"100%{{transform:translateX({SPOTS[ROUTE[-1]]}px)}}")
+    turn, back = LANDINGS[2] - RUN_BEFORE, LOOP - 0.3
+    beat = LANDINGS[1] - LANDINGS[0]
+    warn, calm = (LANDINGS[0] - 1.9) / beat * 100, (LANDINGS[0] + .4) / beat * 100
+    fall = FALL / LOOP * 100
     css = f"""
-.ring{{animation:spin 40s linear infinite}}@keyframes spin{{to{{transform:rotate(360deg)}}}}
-.far,.near,.road,.enter,.running,.casting,.hud,.hp,.scan,.lock,.charge,.beam,.hit,.clear,.line,.type{{animation-duration:{t};animation-iteration-count:infinite;animation-delay:{delay};animation-timing-function:linear}}
-.far{{animation-name:far}}.near{{animation-name:near}}.road{{animation-name:road}}
-@keyframes far{{0%{{transform:none}}30%,88%{{transform:translateX(-857px)}}100%{{transform:translateX(-1200px)}}}}
-@keyframes near{{0%{{transform:none}}30%,88%{{transform:translateX(-1714px)}}100%{{transform:translateX(-2400px)}}}}
-@keyframes road{{0%{{transform:none}}30%,88%{{transform:translateX(-2571px)}}100%{{transform:translateX(-3600px)}}}}
-.run{{opacity:0;animation:frame .48s step-end infinite}}.f1{{animation-delay:-.36s}}.f2{{animation-delay:-.24s}}.f3{{animation-delay:-.12s}}
-@keyframes frame{{0%{{opacity:1}}25%{{opacity:0}}}}
+.move{{transform:translateX({SPOTS[0]}px);animation:move {LOOP}s linear infinite}}.late{{animation-delay:.12s}}@keyframes move{{{"".join(path)}}}
+.running{{opacity:0;animation:runs {LOOP}s step-end infinite}}@keyframes runs{{{"".join(runs)}}}
+.standing{{animation:stands {LOOP}s step-end infinite}}@keyframes stands{{{"".join(stands)}}}
+.tilt{{transform-origin:87px 90px;animation:tilt {LOOP}s linear infinite}}@keyframes tilt{{{"".join(tilt)}}}
+.face{{animation:face {LOOP}s step-end infinite}}@keyframes face{{0%{{transform:none}}{pct(turn)}{{transform:scaleX(-1)}}{pct(back)}{{transform:none}}}}
+.run{{opacity:0;animation:frame .4s step-end infinite}}.f1{{animation-delay:-.3s}}.f2{{animation-delay:-.2s}}.f3{{animation-delay:-.1s}}@keyframes frame{{0%{{opacity:1}}25.5%{{opacity:0}}}}
 .flap{{animation:flap .4s step-end infinite}}.s1{{opacity:0;animation-delay:-.2s}}@keyframes flap{{0%{{opacity:1}}50%{{opacity:0}}}}
-.running{{opacity:0;animation-name:running}}@keyframes running{{0%,30%{{opacity:1}}30.01%,88%{{opacity:0}}88.01%,100%{{opacity:1}}}}
-.casting{{animation-name:casting}}@keyframes casting{{0%,30%{{opacity:0}}30.01%,88%{{opacity:1}}88.01%,100%{{opacity:0}}}}
-.bob{{animation:bob 2.4s ease-in-out infinite}}@keyframes bob{{50%{{transform:translateY(-12px)}}}}
-.enter{{animation-name:enter}}@keyframes enter{{0%,22%{{transform:translateX(686px)}}30%,100%{{transform:none}}}}
-.shiftB{{opacity:0;animation:shift 1.6s step-end infinite}}@keyframes shift{{0%{{opacity:0}}55%{{opacity:1}}62%{{opacity:0}}68%{{opacity:1}}}}
-.hud{{animation-name:hud}}@keyframes hud{{0%,29%{{opacity:0}}31%,74%{{opacity:1}}76%,100%{{opacity:0}}}}
-.hp{{transform:scaleX(.62);animation-name:hp}}@keyframes hp{{0%,53%{{transform:scaleX(1)}}57%,64%{{transform:scaleX(.45)}}69%,100%{{transform:scaleX(0)}}}}
-.scan{{animation-name:scan}}@keyframes scan{{0%,34%{{opacity:0}}35%,37%{{opacity:.9}}38%{{opacity:.4}}39%,46%{{opacity:.9}}48%,100%{{opacity:0}}}}
-.lock{{animation-name:lock}}@keyframes lock{{0%,38%{{opacity:0}}38.5%{{opacity:1}}39.5%{{opacity:.2}}40.5%,70%{{opacity:1}}72%,100%{{opacity:0}}}}
-.charge{{animation-name:charge}}@keyframes charge{{0%,46%{{transform:scale(0)}}52%{{transform:scale(1.25)}}57%{{transform:scale(.8)}}59%{{transform:scale(0)}}64%{{transform:scale(1.5)}}69%{{transform:scale(1)}}70%,100%{{transform:scale(0)}}}}
-.beam{{opacity:0;animation-name:beam}}@keyframes beam{{0%,52.4%{{opacity:0}}52.5%,56.5%{{opacity:1}}57%,64.4%{{opacity:0}}64.5%,69%{{opacity:1}}69.5%,100%{{opacity:0}}}}
-.hit{{animation-name:hit}}@keyframes hit{{0%,52.5%{{transform:none;opacity:1}}53%{{transform:translateX(12px)}}54%{{transform:translateX(-8px)}}55%{{transform:translateX(10px)}}56%{{transform:translateX(-6px)}}57%,64.5%{{transform:none;opacity:1}}65%{{transform:translateX(16px)}}66%{{transform:translateX(-12px)}}67%{{transform:translateX(14px);opacity:1}}68%{{opacity:.3}}69%{{opacity:1}}70%{{opacity:.2}}71%{{opacity:.8;transform:translateX(0)}}73%{{opacity:0;transform:translateY(-34px)}}74%,100%{{opacity:0;transform:none}}}}
-.clear{{opacity:0;animation-name:clear}}@keyframes clear{{0%,76%{{opacity:0}}77%,92%{{opacity:1}}94%,100%{{opacity:0}}}}
-.l0,.l2{{opacity:0}}.l0{{animation-name:l0}}.l1{{animation-name:l1}}.l2{{animation-name:l2}}
-@keyframes l0{{0%,31%{{opacity:1}}32%,97%{{opacity:0}}98%,100%{{opacity:1}}}}
-@keyframes l1{{0%,32%{{opacity:0}}32.5%,72%{{opacity:1}}73%,100%{{opacity:0}}}}
-@keyframes l2{{0%,73%{{opacity:0}}73.5%,96.5%{{opacity:1}}97%,100%{{opacity:0}}}}
-.type{{transform-origin:60px 0}}.y0{{animation-name:y0}}.y1{{animation-name:y1}}.y2{{animation-name:y2}}
-@keyframes y0{{0%,97.5%{{transform:scaleX(0);animation-timing-function:steps(48)}}0%{{transform:scaleX(.18)}}10%,97%{{transform:scaleX(1)}}100%{{transform:scaleX(.18)}}}}
-@keyframes y1{{0%,32.5%{{transform:scaleX(0);animation-timing-function:steps(60)}}46%,100%{{transform:scaleX(1)}}}}
-@keyframes y2{{0%,73.5%{{transform:scaleX(0);animation-timing-function:steps(60)}}85%,100%{{transform:scaleX(1)}}}}
+.bob{{animation:bob 2.4s ease-in-out infinite}}@keyframes bob{{50%{{transform:translateY(-10px)}}}}
+.scan{{transform-origin:32px 20px;animation:scan 2.6s ease-in-out infinite alternate}}@keyframes scan{{from{{transform:rotate(-16deg)}}to{{transform:rotate(16deg)}}}}
+.drift{{animation:drift 24s ease-in-out infinite alternate}}@keyframes drift{{to{{transform:translateX(60px)}}}}
+.rainA{{opacity:.22;animation:pour 1.1s linear infinite}}.rainB{{opacity:.34;animation:pour .7s linear infinite}}@keyframes pour{{to{{transform:translateY({GROUND}px)}}}}
+.drop{{opacity:0;animation:drop {LOOP}s linear infinite}}@keyframes drop{{0%{{opacity:1;transform:translateY(-430px)}}{fall:.2f}%{{opacity:1;transform:none}}{fall + .01:.2f}%,100%{{opacity:0;transform:none}}}}
+.splash{{opacity:0;animation:splash {LOOP}s linear infinite}}@keyframes splash{{0%{{opacity:1;transform:scale(.4)}}1.8%{{opacity:.9;transform:scale(1.15)}}2.4%,100%{{opacity:0}}}}
+.burst{{opacity:0;animation:burst {LOOP}s linear infinite}}@keyframes burst{{0%{{opacity:1;transform:translateY(-440px)}}{1.5 / LOOP * 100:.2f}%{{opacity:1;transform:none}}{1.95 / LOOP * 100:.2f}%{{opacity:1;transform:translateY(190px)}}{1.96 / LOOP * 100:.2f}%,100%{{opacity:0;transform:translateY(190px)}}}}
+.zone{{opacity:0;animation:zone {LOOP}s linear infinite}}@keyframes zone{{0%{{opacity:0}}1%{{opacity:1}}2.2%{{opacity:.4}}3.4%{{opacity:1}}4.6%{{opacity:.5}}5.8%,13.5%{{opacity:1}}15%,100%{{opacity:0}}}}
+.safe{{opacity:0;animation:safe {LOOP}s linear infinite}}@keyframes safe{{0%{{opacity:0}}1%,12%{{opacity:1}}14%,100%{{opacity:0}}}}
+.crash{{opacity:0;animation:crash {LOOP}s ease-out infinite}}@keyframes crash{{0%{{opacity:1;transform:scaleY(.1)}}1.4%{{opacity:1;transform:scaleY(1.2)}}3.6%{{opacity:.8;transform:scaleY(.6)}}4.6%,100%{{opacity:0;transform:scaleY(0)}}}}
+.hudA,.hudB{{animation:hudA {beat}s step-end infinite}}.hudB{{opacity:0;animation-name:hudB}}@keyframes hudA{{0%{{opacity:1}}{warn:.1f}%{{opacity:0}}{calm:.1f}%{{opacity:1}}}}@keyframes hudB{{0%{{opacity:0}}{warn:.1f}%{{opacity:1}}{calm:.1f}%{{opacity:0}}}}
+.line{{opacity:0;animation:line {LOOP}s step-end infinite}}.first{{opacity:1}}@keyframes line{{0%{{opacity:1}}33.3%{{opacity:0}}}}
+.type{{transform-origin:60px 0;animation:type {LOOP}s linear infinite}}@keyframes type{{0%{{transform:scaleX(0);animation-timing-function:steps(56)}}12%,100%{{transform:scaleX(1)}}}}
 """.replace("\n", "")
 
-    defs = (f'<linearGradient id="sky" x2="0" y2="1"><stop stop-color="{NIGHT}"/><stop offset=".62" stop-color="#22164F"/>'
-            f'<stop offset="1" stop-color="#5A1F5E"/></linearGradient>'
-            f'<linearGradient id="beam"><stop stop-color="{MINT}" stop-opacity=".75"/><stop offset="1" stop-color="{MINT}" stop-opacity=".12"/></linearGradient>'
-            + clips)
-    body = (f'<rect width="1200" height="{ground}" fill="url(#sky)"/>{stars}{lidar_moon(652, 236)}'
-            f'{layer("far", far)}{layer("near", near)}'
-            f'<rect y="{ground}" width="1200" height="60" fill="#0A0720"/><rect y="{ground}" width="1200" height="5" fill="{MINT}"/>'
-            f'{road}{title}{scan}{monster}{lock}{drone}{hero}{beam}{charge}{hud}{dialog}')
-    return document(1200, ground + 150, "Thuc Bao Tran, Computer Engineering at San José State. Animated pixel scene: "
-                    "a hooded coder and a small eye-shaped drone scan and defeat a boss called Domain Shift.", css, body, defs)
+    defs = (f'<linearGradient id="sky" x2="0" y2="1"><stop stop-color="{NIGHT}"/><stop offset=".6" stop-color="#1C1548"/>'
+            f'<stop offset="1" stop-color="#4A1F5E"/></linearGradient>'
+            f'<linearGradient id="beam" x2="0" y2="1"><stop stop-color="{MINT}" stop-opacity="0"/><stop offset="1" stop-color="{MINT}" stop-opacity=".5"/></linearGradient>'
+            f'<linearGradient id="danger" x2="0" y2="1"><stop stop-color="{PINK}" stop-opacity=".04"/><stop offset="1" stop-color="{PINK}" stop-opacity=".34"/></linearGradient>'
+            f'<clipPath id="air"><rect y="{CLOUDS + 18}" width="1200" height="{GROUND}"/></clipPath>' + clips)
+    shine = "".join(f'<path fill="{rng.choice((AMBER, VIOLET, MINT))}" opacity=".3" d="M{rng.randrange(1150)} {GROUND + rng.randrange(28, 38)}h44v4h-44z"/>'
+                    for _ in range(16))
+    road = (f'<rect y="{GROUND}" width="1200" height="60" fill="#0A0720"/><rect y="{GROUND}" width="1200" height="5" fill="{MINT}"/>{shine}')
+    body = (f'<rect width="1200" height="{GROUND}" fill="url(#sky)"/>{far}<g clip-path="url(#air)">{streaks(90, 16, "rainA")}</g>{near}'
+            f'<g clip-path="url(#air)">{streaks(70, 26, "rainB")}{zones}{drops}{bursts}</g>{clouds}{road}{marks}{crashes}{coder}{drone}{splashes}{title}{hud}{dialog}')
+    return document(1200, GROUND + 154, "Thuc Bao Tran, Computer Engineering at San José State. Animated pixel scene: a hooded coder "
+                    "with an umbrella of light dodges heavy rain while an eye-shaped drone tracks every drop.", css, body, defs)
 
 
 # --- Project cards ---------------------------------------------------------------

@@ -1,9 +1,8 @@
-<img src="assets/banner.svg" width="100%" alt="Thuc Bao Tran, Computer Engineering at San José State. A hooded pixel coder and an eye-shaped drone scan and defeat a boss called Domain Shift.">
+<img src="assets/banner.svg" width="100%" alt="Thuc Bao Tran, Computer Engineering at San José State. A hooded pixel coder with an umbrella of light dodges heavy rain while an eye-shaped drone tracks every drop.">
 
 I study Computer Engineering at San José State University. I train vision and speech models, then get them running on a small Jetson board where every millisecond counts.
 
 - **Now:** undergraduate research on 3D perception with Prof. Kaikai Liu
-- **Competing:** 2025 ICPC, Division 1, on one of the six teams SJSU sent
 - **Open to:** internships in edge AI, computer vision and robotics
 
 <p>
@@ -94,6 +93,6 @@ A voice assistant for international students stuck on a financial aid hold. When
 
 ## Activity
 
-<img src="assets/skyline.svg" width="100%" alt="My past year of GitHub contributions, drawn as a city. Each building is a week and each lit window is a day I contributed.">
+<img src="assets/activity.svg" width="100%" alt="My past year of GitHub contributions as original pixel monsters. Each week I contributed hatched one, and busier weeks hatched bigger ones.">
 
-<sub>All the art here is original and drawn by [a Python script](scripts/build_art.py). GitHub Actions redraws the city every day.</sub>
+<sub>All the art here is original and drawn by [a Python script](scripts/build_art.py). GitHub Actions hatches new monsters every day.</sub>

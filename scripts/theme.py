@@ -28,7 +28,7 @@ def font_css(weights: Iterable[int] = (500, 700)) -> str:
     for weight in weights:
         data = base64.b64encode((FONTS / f"chakra-petch-{weight}.woff2").read_bytes()).decode()
         rules.append(
-            f"@font-face{{font-family:CP;font-weight:{weight};"
+            f"@font-face{{font-family:CP;font-weight:{weight};font-display:swap;"
             f"src:url(data:font/woff2;base64,{data}) format('woff2')}}"
         )
     rules.append("text{font-family:CP,'Trebuchet MS',sans-serif;font-weight:500}.b{font-weight:700}")
